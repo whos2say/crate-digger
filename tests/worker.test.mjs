@@ -49,7 +49,7 @@ globalThis.fetch = async (url, init = {}) => {
       if (types.includes("track")) {
         assert.ok(!types.includes("album"), "genre: must never be sent on an album search");
         assert.ok(limit <= 10, `limit exceeds Spotify's cap of 10: ${limit}`);
-        const crateQuery = /disney|broadway|classic rock|show tunes|deep house|disco|detroit|jazz|balearic|garage|bossa|dub|afrobeat|boogie|soul|funk|pop|rock/i.test(q);
+        const crateQuery = /christmas|disney|broadway|classic rock|show tunes|deep house|disco|detroit|jazz|balearic|garage|bossa|dub|afrobeat|boogie|soul|funk|pop|rock/i.test(q);
         out.tracks = { total: 2, items: crateQuery
           ? [track("t1", "Blue Moon - Original Mix", 1, 372000, album("alb1", "Blue Moon", 1994, { label: "Nu Groove" })), track("t2", "Dub", 2, 300000, album("alb1", "Blue Moon", 1994)), track("t3", "Later Song", 1, 200000, album("alb3", "Later", 1998)), track("t4", "Nowhere", 1, 100000, album("alb2", "No Art", 1990, { images: [] }))]
           : /blue moon/i.test(q) ? [track("t1", "Blue Moon - Original Mix", 1), { ...track("t9", "Blue Moon", 1, 180000), artists: [{ id: "e", name: "Elvis Presley" }] }] : [] };
@@ -111,6 +111,12 @@ test("status + health", async () => {
 test("catalogue: crates and search come from Spotify with an app token; artists ride along on text search", async () => {
   const c = await j(await req("/api/crates"));
   assert.deepEqual(c.body.crates.slice(0, 3).map((x) => x.key), ["classic-rock", "broadway", "disney"]); assert.ok(c.body.browse.genres.includes("Classic Rock"));
+  assert.deepEqual(c.body.crates.slice(0, 5).map((x) => x.key), ["classic-rock", "broadway", "disney", "show-tunes", "christmas"]);
+  assert.equal(c.body.crates.find((x) => x.key === "christmas").label, "Christmas"); assert.ok(c.body.browse.genres.includes("Christmas"));
+  const xmas = await j(await req("/api/crates/christmas"));
+  assert.equal(xmas.status, 200); assert.equal(xmas.body.label, "Christmas"); assert.ok(xmas.body.records.length > 0, "Christmas crate has covers");
+  const xmasChip = await j(await req("/api/search?genre=Christmas"));
+  assert.equal(xmasChip.status, 200); assert.ok(xmasChip.body.records.length > 0, "Christmas genre chip has covers");
   const crate = await j(await req("/api/crates/deep-house-90s"));
   assert.equal(crate.status, 200);
   assert.equal(crate.body.label, "Deep house, nineties");

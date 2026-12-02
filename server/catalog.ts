@@ -145,6 +145,7 @@ export const CRATES: { key: string; label: string; queries: string[] }[] = [
   { key: "broadway", label: "Broadway musicals", queries: [`broadway musical`, `broadway cast recording`, `broadway soundtrack`, `musical theatre broadway`] },
   { key: "disney", label: "Disney songs", queries: [`disney soundtrack`, `disney classics`, `walt disney songs`, `disney animated`] },
   { key: "show-tunes", label: "Show tunes", queries: [`show tunes`, `movie musical`, `broadway show tunes`, `musical theatre`] },
+  { key: "christmas", label: "Christmas", queries: [`christmas songs`, `christmas classics`, `christmas soul funk`, `holiday christmas jazz`] },
   { key: "deep-house-90s", label: "Deep house, nineties", queries: [`"deep house" year:1990-1999`, `deep house classics`, `chicago deep house`, `new york deep house`] },
   { key: "disco", label: "Disco twelves", queries: [`disco 12 inch`, `extended disco mix`, `disco long version`, `salsoul disco`] },
   { key: "detroit", label: "Detroit", queries: [`detroit techno`, `detroit house`, `underground resistance`, `motor city techno`] },
@@ -156,7 +157,7 @@ export const CRATES: { key: string; label: string; queries: string[] }[] = [
   { key: "afrobeat", label: "Afrobeat", queries: [`afrobeat`, `fela kuti`, `afro funk`, `nigerian afrobeat`] },
   { key: "boogie", label: "Boogie", queries: [`boogie funk`, `post-disco boogie`, `80s boogie`, `electro funk boogie`] },
 ];
-export const GENRES = ["Classic Rock", "Broadway", "Show Tunes", "Disney", "Soundtrack", "Rock", "Pop", "Soul", "Funk", "Disco", "Jazz", "Blues", "Country", "Reggae", "Hip Hop", "House", "Deep House", "Techno", "Ambient", "Bossa Nova"];
+export const GENRES = ["Classic Rock", "Broadway", "Show Tunes", "Disney", "Christmas", "Soundtrack", "Rock", "Pop", "Soul", "Funk", "Disco", "Jazz", "Blues", "Country", "Reggae", "Hip Hop", "House", "Deep House", "Techno", "Ambient", "Bossa Nova"];
 export const DECADES = ["1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"];
 
 export function decadeRange(decade: string): string | undefined {
