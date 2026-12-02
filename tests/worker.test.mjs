@@ -110,8 +110,8 @@ test("status + health", async () => {
 
 test("catalogue: crates and search come from Spotify with an app token; artists ride along on text search", async () => {
   const c = await j(await req("/api/crates"));
-  assert.deepEqual(c.body.crates.slice(0, 3).map((x) => x.key), ["classic-rock", "broadway", "disney"]); assert.ok(c.body.browse.genres.includes("Classic Rock"));
-  assert.deepEqual(c.body.crates.slice(0, 5).map((x) => x.key), ["classic-rock", "broadway", "disney", "show-tunes", "christmas"]);
+  assert.deepEqual(c.body.crates.slice(1, 4).map((x) => x.key), ["classic-rock", "broadway", "disney"]); assert.ok(c.body.browse.genres.includes("Classic Rock"));
+  assert.deepEqual(c.body.crates.slice(0, 5).map((x) => x.key), ["christmas", "classic-rock", "broadway", "disney", "show-tunes"]);
   assert.equal(c.body.crates.find((x) => x.key === "christmas").label, "Christmas"); assert.ok(c.body.browse.genres.includes("Christmas"));
   const xmas = await j(await req("/api/crates/christmas"));
   assert.equal(xmas.status, 200); assert.equal(xmas.body.label, "Christmas"); assert.ok(xmas.body.records.length > 0, "Christmas crate has covers");

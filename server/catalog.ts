@@ -137,15 +137,19 @@ export function artistToCard(a: SpArtist): ArtistCard {
 // ---------- crates ----------
 
 // Each crate is a small set of plain-text queries fetched in parallel and merged. Text search
+const XMAS = /christmas|xmas|holiday|grinch|\belf\b|rudolph|reindeer|santa|noel|yule|frosty|snowman|scrooge|polar express|home alone|charlie brown|nutcracker|jingle|winter wonderland|navide|merry|carol/i;
+
 // returns more variety than Spotify's `genre:` filter, and covers crates like Disney that have
 // no genre tag at all. Keep three or four queries per crate: at limit=10 each that yields
 // 20-40 unique albums after dedup, which is plenty for a visual crate.
-export const CRATES: { key: string; label: string; queries: string[] }[] = [
+export const CRATES: { key: string; label: string; queries: string[]; only?: RegExp }[] = [
+  // Christmas leads the crate. Spotify text search drifts (BTS, Fatboy Slim), so `only` keeps just
+  // albums whose title says it is a holiday record, with the Christmas movies searched first.
+  { key: "christmas", label: "Christmas", queries: [`the grinch christmas soundtrack`, `elf movie soundtrack christmas`, `rudolph the red-nosed reindeer`, `christmas movie soundtrack classics`], only: XMAS },
   { key: "classic-rock", label: "Classic rock", queries: [`"classic rock" hits`, `70s rock classics`, `80s rock hits`, `rock anthems`] },
   { key: "broadway", label: "Broadway musicals", queries: [`broadway musical`, `broadway cast recording`, `broadway soundtrack`, `musical theatre broadway`] },
   { key: "disney", label: "Disney songs", queries: [`disney soundtrack`, `disney classics`, `walt disney songs`, `disney animated`] },
   { key: "show-tunes", label: "Show tunes", queries: [`show tunes`, `movie musical`, `broadway show tunes`, `musical theatre`] },
-  { key: "christmas", label: "Christmas", queries: [`christmas songs`, `christmas classics`, `christmas soul funk`, `holiday christmas jazz`] },
   { key: "deep-house-90s", label: "Deep house, nineties", queries: [`"deep house" year:1990-1999`, `deep house classics`, `chicago deep house`, `new york deep house`] },
   { key: "disco", label: "Disco twelves", queries: [`disco 12 inch`, `extended disco mix`, `disco long version`, `salsoul disco`] },
   { key: "detroit", label: "Detroit", queries: [`detroit techno`, `detroit house`, `underground resistance`, `motor city techno`] },
@@ -249,7 +253,8 @@ export async function search(db: D1Like | null, env: SpotifyEnv, p: SearchParams
     // Genre chip: run the genre as a text query (their `genre:` filter is unreliable and Disney/
     // Show tunes have no tag). Text also returns more records.
     const parts = [p.q, p.genre, p.year ? `year:${p.year}` : ""].filter(Boolean);
-    const r = await trackSearch(db, env, parts.join(" "), page);
+    const r = await trackSearch(db, env, p.genre === "Christmas" && !p.q ? `${parts.join(" ")} movie soundtrack` : parts.join(" "), page);
+    if (p.genre === "Christmas") { const kept = r.albums.filter((a) => XMAS.test(a.name)); if (kept.length) r.albums = kept; }
     return { records: r.albums.map(albumToRecord), artists: [], page, pages: Math.max(1, Math.min(20, Math.ceil(r.total / TRACK_PAGE))) };
   }
   if (!p.q && !p.label) return fanOut(db, env, p);
@@ -291,7 +296,8 @@ export async function crate(db: D1Like | null, env: SpotifyEnv, key: string, _pa
   // Interleave so no single query dominates the top of the crate.
   const merged: SpAlbum[] = [];
   for (let i = 0; i < TRACK_PAGE; i++) for (const arr of results) if (arr[i]) merged.push(arr[i]);
-  const albums = dedupeAlbums(merged);
+  let albums = dedupeAlbums(merged);
+  if (def.only) { const kept = albums.filter((a) => def.only!.test(a.name)); if (kept.length) albums = kept; }
   if (!albums.length) throw new SpotifyError("Spotify returned nothing for that crate.", 404);
   return { key, label: def.label, records: albums.map(albumToRecord), pages: 1 };
 }
