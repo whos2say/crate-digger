@@ -162,7 +162,7 @@ export default function RecordSheet({ record }: { record: Record }) {
                       <span>{t.title}{t.artist && t.artist !== detail.artist && <small style={{ display: "block", opacity: 0.7 }}>{t.artist}</small>}</span>
                       <span className="dur">{t.duration}</span>
                       <span style={{ display: "flex", gap: 4 }}>
-                        <button className={`play ${isPlaying(t) ? "on" : ""}`} onClick={() => play(record, t)} title={canPlay ? "Play" : "Open in Spotify"} aria-label="Play">▶</button>
+                        <button className={`play ${isPlaying(t) ? "on" : ""}`} onClick={() => play(record, t)} title="Play" aria-label="Play">▶</button>
                         <button className={`add ${open ? "on" : ""}`} onClick={() => toggleLyrics(t)} title="Show lyrics" aria-label="Lyrics" aria-expanded={open}>♪</button>
                         <button className="add" onClick={() => addToTopTen(record, t)} title="Add this track to a Top Ten">+ 10</button>
                         <button className="add" onClick={() => addToPlaylist(record, t)}>+ set</button>
@@ -182,7 +182,7 @@ export default function RecordSheet({ record }: { record: Record }) {
             </ol>
           )}
           {detail && !canPlay && status?.spotify.connected && (
-            <p className="notes">{status.spotify.user?.product === "premium" ? "Unlock the crate (top-right) to play full tracks here." : "Full playback needs Spotify Premium; ▶ opens the track in Spotify."}</p>
+            <p className="notes">{status.spotify.user?.product === "premium" ? "Unlock the crate (top-right) to play full tracks here." : "Full tracks need Spotify Premium; ▶ plays here in the crate (30-second previews unless you are signed in to Spotify in this browser)."}</p>
           )}
         </div>
       </aside>

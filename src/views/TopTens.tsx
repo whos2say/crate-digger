@@ -127,7 +127,7 @@ export function TopTenEditor() {
             <div key={key(it)} data-slot={i} className={classFor(i)} onPointerDown={onPointerDown(i)} style={{ touchAction: "none" }}>
               <Cover record={r} rank={i + 1} onClick={() => open(r, list.items.map((x) => x.record))} caption={t ? { title: t.title, sub: `${t.artist || r.artist} — ${r.title}` } : undefined}>
                 <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
-                  {t?.spotifyUri && <button className={`play ${on ? "on" : ""}`} onClick={() => play(r, t)} title={canPlay ? "Play" : "Open in Spotify"} aria-label="Play" style={{ width: 28, height: 28, borderRadius: "50%", border: "1px solid var(--line)", background: on ? "#1db954" : "transparent", color: on ? "#0b0b0b" : "inherit", fontSize: 10 }}>▶</button>}
+                  {t?.spotifyUri && <button className={`play ${on ? "on" : ""}`} onClick={() => play(r, t)} title="Play" aria-label="Play" style={{ width: 28, height: 28, borderRadius: "50%", border: "1px solid var(--line)", background: on ? "#1db954" : "transparent", color: on ? "#0b0b0b" : "inherit", fontSize: 10 }}>▶</button>}
                   <button className="btn quiet" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => change({ items: list.items.filter((x) => key(x) !== key(it)) }, true)}>Remove</button>
                 </div>
               </Cover>

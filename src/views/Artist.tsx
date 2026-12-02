@@ -87,7 +87,7 @@ export default function Artist() {
                   <button style={{ padding: 0, border: 0, background: "none", cursor: "pointer" }} onClick={() => open(record, pool)} aria-label={record.title}><Art src={record.thumb} alt="" /></button>
                   <div className="t"><strong>{track.title}</strong><span>{record.title}{record.year ? ` · ${record.year}` : ""}</span></div>
                   <div className="acts">
-                    <button className={`play ${on ? "on" : ""}`} onClick={() => play(record, track)} title={canPlay ? "Play" : "Open in Spotify"} aria-label="Play">▶</button>
+                    <button className={`play ${on ? "on" : ""}`} onClick={() => play(record, track)} title="Play" aria-label="Play">▶</button>
                     <button className="add" onClick={() => addToTopTen(record, track)}>+ top ten</button>
                     <button className="add" onClick={() => addToPlaylist(record, track)}>+ set</button>
                   </div>

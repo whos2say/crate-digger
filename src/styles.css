@@ -335,3 +335,7 @@ img { max-width: 100%; }
 .sleeve dd { margin: 0; }
 .sleeve p { margin: 0; white-space: pre-line; color: var(--paper-ink); }
 .sleeve a { color: inherit; }
+
+.embed-dock { gap: 8px; }
+.embed-dock .embed-host { flex: 1; min-width: 0; height: 80px; }
+.embed-dock .embed-host iframe { width: 100%; height: 80px; border: 0; border-radius: 12px; }

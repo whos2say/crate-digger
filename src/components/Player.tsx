@@ -9,6 +9,9 @@ export interface Playback {
   position: number;
   duration: number;
   canPlay: boolean;
+  /** Track shown in the in-app Spotify embed (used when full-track playback isn't available). */
+  embed: { record: Record; track: Track } | null;
+  closeEmbed: () => void;
   play: (record: Record, track: Track) => void;
   toggle: () => void;
   stop: () => void;
@@ -24,12 +27,15 @@ export function usePlayback(status: Status | null, toast: (m: string) => void): 
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [connecting, setConnecting] = useState(false);
+  const [embed, setEmbed] = useState<{ record: Record; track: Track } | null>(null);
   const wired = useRef(false);
   const canPlay = !!status?.spotify.connected && status.spotify.user?.product === "premium" && (!!getOwnerKey() || !status.ownerKeySet);
 
   const play = useCallback(async (record: Record, track: Track) => {
     if (!track.spotifyUri) { toast("That track isn't on Spotify"); return; }
-    if (!canPlay) { window.open(track.spotifyUrl ?? record.url, "_blank", "noopener"); return; }
+    // No Premium/unlock: play inside the crate with Spotify's embedded player instead of leaving the app.
+    if (!canPlay) { pausePlayer(); setNow(null); setEmbed({ record, track }); return; }
+    setEmbed(null);
     setNow({ record, track }); setPaused(false); setPosition(0);
     try {
       setConnecting(true);
@@ -42,12 +48,13 @@ export function usePlayback(status: Status | null, toast: (m: string) => void): 
     } catch (e) {
       setNow(null);
       toast(e instanceof Error ? e.message : "Could not play");
-      window.open(track.spotifyUrl ?? record.url, "_blank", "noopener");
+      setEmbed({ record, track });
     } finally { setConnecting(false); }
   }, [canPlay, toast]);
 
   const toggle = useCallback(() => { if (paused) resumePlayer(); else pausePlayer(); }, [paused]);
   const stop = useCallback(() => { pausePlayer(); setNow(null); }, []);
+  const closeEmbed = useCallback(() => setEmbed(null), []);
   const seek = useCallback((ms: number) => { seekPlayer(ms); setPosition(ms); }, []);
 
   // Tick the position while playing so the bar moves between SDK state events.
@@ -57,7 +64,7 @@ export function usePlayback(status: Status | null, toast: (m: string) => void): 
     return () => window.clearInterval(t);
   }, [paused, now, duration]);
 
-  return useMemo(() => ({ now, paused, position, duration, canPlay, play, toggle, stop, seek, connecting }), [now, paused, position, duration, canPlay, play, toggle, stop, seek, connecting]);
+  return useMemo(() => ({ now, paused, position, duration, canPlay, embed, closeEmbed, play, toggle, stop, seek, connecting }), [now, paused, position, duration, canPlay, embed, closeEmbed, play, toggle, stop, seek, connecting]);
 }
 
 import { KaraokeStrip, useNowPlayingLyrics } from "./Karaoke";
@@ -68,12 +75,12 @@ const fmt = (n: number) => `${Math.floor(n / 60000)}:${String(Math.floor((n % 60
 const VISUAL_STYLES: VisualStyle[] = ["pulse", "waveform", "particles", "orbit"];
 
 export default function Player({ playback }: { playback: Playback }) {
-  const { now, paused, position, duration, toggle, stop, seek, connecting } = playback;
+  const { now, paused, position, duration, toggle, stop, seek, connecting, embed, closeEmbed } = playback;
   const [karaokeOn, setKaraokeOn] = useState(false);
   const [visStyle, setVisStyle] = useState<VisualStyle | null>(null);
   const lyrics = useNowPlayingLyrics(now ? { track: now.track, albumTitle: now.record.title } : null);
   const beats = useBeats(now?.track.spotifyUri);
-  if (!now) return null;
+  if (!now) return embed ? <EmbedDock embed={embed} onClose={closeEmbed} /> : null;
   const pct = duration ? Math.min(100, (position / duration) * 100) : 0;
   const hasSynced = !!(lyrics && lyrics !== "loading" && lyrics.synced?.length);
 
@@ -136,5 +143,36 @@ export default function Player({ playback }: { playback: Playback }) {
         <button className="np-btn quiet" onClick={stop} aria-label="Stop">✕</button>
       </div>
     </>
+  );
+}
+
+/** Spotify's own embedded player, docked at the bottom. Plays in-app: full tracks if this browser is
+ *  signed in to Spotify, otherwise 30-second previews. Uses the iFrame API so it can start on its own. */
+function EmbedDock({ embed, onClose }: { embed: { record: Record; track: Track }; onClose: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const uri = embed.track.spotifyUri!;
+  useEffect(() => {
+    let dead = false;
+    let ctl: { destroy?: () => void } | null = null;
+    const w = window as unknown as { onSpotifyIframeApiReady?: (api: { createController: (el: HTMLElement, o: object, cb: (c: { addListener: (e: string, f: () => void) => void; play: () => void; destroy?: () => void }) => void) => void }) => void };
+    const start = (api: Parameters<NonNullable<typeof w.onSpotifyIframeApiReady>>[0]) => {
+      if (dead || !host.current) return;
+      host.current.innerHTML = "";
+      const el = document.createElement("div"); host.current.appendChild(el);
+      api.createController(el, { uri, width: "100%", height: 80, theme: "0" }, (c) => { ctl = c; c.addListener("ready", () => { if (!dead) c.play(); }); });
+    };
+    const existing = (window as unknown as { __spIframeApi?: Parameters<typeof start>[0] }).__spIframeApi;
+    if (existing) start(existing);
+    else {
+      w.onSpotifyIframeApiReady = (api) => { (window as unknown as { __spIframeApi?: unknown }).__spIframeApi = api; start(api); };
+      if (!document.getElementById("sp-iframe-api")) { const s = document.createElement("script"); s.id = "sp-iframe-api"; s.src = "https://open.spotify.com/embed/iframe-api/v1"; s.async = true; document.head.appendChild(s); }
+    }
+    return () => { dead = true; try { ctl?.destroy?.(); } catch { /* already gone */ } };
+  }, [uri]);
+  return (
+    <div className="now-playing embed-dock" role="region" aria-label="Now playing">
+      <div className="embed-host" ref={host} />
+      <button className="np-btn quiet" onClick={onClose} aria-label="Close player">✕</button>
+    </div>
   );
 }
